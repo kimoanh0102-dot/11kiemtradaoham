@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đấu Trường Đạo Hàm - Phiên Bản Chuẩn 2024</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .katex { font-size: 1.1em; }
+        .option-btn:disabled { cursor: not-allowed; }
+        .progress-bar { transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .timer-bar { transition: width 0.1s linear, background-color 0.3s ease; }
+        .level-badge { font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 800; text-transform: uppercase; }
+        .level-rec { background: #e0f2fe; color: #0369a1; }
+        .level-und { background: #fef3c7; color: #92400e; }
+        .level-app { background: #fce7f3; color: #9d174d; }
+        .input-focus { transition: all 0.3s ease; }
+        .input-focus:focus { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.1); }
+        .violation-overlay { backdrop-filter: blur(12px); background-color: rgba(15, 23, 42, 0.85); }
+    </style>
+</head>
+<body class="bg-[#fcfdfe] min-h-screen text-slate-900">
+
+    <!-- Modal cảnh báo vi phạm -->
+    <div id="violation-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 violation-overlay animate-in fade-in duration-300">
+        <div class="bg-white rounded-[2.5rem] p-8 md:p-12 max-w-md w-full text-center shadow-2xl border-4 border-red-500">
+            <div class="bg-red-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 text-red-600 animate-bounce">
+                <i data-lucide="alert-triangle" class="w-10 h-10"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 mb-4 uppercase text-red-600">Phát hiện rời màn hình!</h2>
+            <p class="text-slate-500 mb-8 leading-relaxed italic">
+                Cảnh báo: Hành vi rời tab/cửa sổ đã bị hệ thống ghi lại. Hãy tập trung làm bài để có kết quả trung thực nhất.
+            </p>
+            <button onclick="game.closeViolationModal()" class="w-full bg-red-600 hover:bg-red-700 text-white font-black py-5 rounded-2xl transition-all shadow-xl shadow-red-200 active:scale-95">
+                Tôi cam kết không vi phạm nữa
+            </button>
+        </div>
+    </div>
+
+    <div id="app" class="max-w-3xl mx-auto p-4 md:p-10">
+        <!-- Màn hình bắt đầu -->
+        <div id="start-screen" class="flex flex-col items-center justify-center min-h-[85vh]">
+            <div class="bg-white rounded-[3rem] shadow-2xl p-10 md:p-12 text-center border border-slate-100 max-w-md w-full relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
+                <div class="bg-blue-50 w-20 h-20 rounded-[1.8rem] flex items-center justify-center mx-auto mb-6 shadow-inner transform -rotate-6">
+                    <i data-lucide="award" class="text-blue-600 w-10 h-10"></i>
+                </div>
+                <h1 class="text-3xl font-black text-slate-800 mb-2 tracking-tight uppercase leading-tight">Đấu Trường Đạo Hàm</h1>
+                <p class="text-slate-500 mb-10 text-[11px] font-bold tracking-widest uppercase opacity-60">Hệ thống 7 mã đề • 70 câu hỏi chuẩn</p>
+                
+                <div class="mb-8 text-left">
+                    <label for="student-name" class="block text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] mb-2 ml-4">Họ và tên học sinh</label>
+                    <input type="text" id="student-name" placeholder="Nhập tên của bạn..." 
+                           class="input-focus w-full px-6 py-4 rounded-2xl bg-slate-50 border-2 border-slate-100 outline-none focus:border-blue-500 font-bold text-slate-700">
+                    <p id="name-error" class="hidden text-red-500 text-[10px] font-bold mt-2 ml-4 uppercase tracking-wider">Vui lòng không để trống tên!</p>
+                </div>
+
+                <div class="mb-10 bg-slate-50 p-5 rounded-3xl border border-slate-100">
+                    <p class="text-[10px] text-slate-400 uppercase font-black tracking-widest mb-1 leading-none">Mã đề đã hoàn thành</p>
+                    <p id="sets-progress" class="text-2xl font-black text-blue-600 leading-none mt-2">0 / 7</p>
+                </div>
+
+                <button onclick="game.handleStartButtonClick()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-5 rounded-[1.5rem] transition-all shadow-xl flex items-center justify-center gap-3 group active:scale-95">
+                    Vào Kiểm Tra
+                    <i data-lucide="chevron-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Màn hình câu hỏi -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex flex-wrap items-center justify-between mb-6 gap-4 px-2">
+                <div class="flex items-center gap-4">
+                    <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
+                        <i data-lucide="user-check" class="text-blue-600 w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="display-name" class="font-black text-slate-800 leading-tight text-sm uppercase tracking-tight truncate max-w-[150px]">Học sinh</h3>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span id="display-set-id" class="text-[9px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-black uppercase tracking-widest leading-none flex items-center min-h-[16px]">Mã đề</span>
+                            <span id="q-progress" class="text-[9px] text-slate-400 font-black uppercase tracking-wider leading-none">Câu 1 / 10</span>
+                            <span id="violation-count-badge" class="text-[9px] bg-red-50 text-red-600 px-2 py-0.5 rounded-full font-black uppercase tracking-widest hidden">Vi phạm: 0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <div class="bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center min-w-[80px]">
+                        <span class="text-[9px] text-slate-400 font-black uppercase leading-none mb-1 tracking-widest">Thời gian</span>
+                        <span id="timer-text" class="text-xl font-black text-blue-600 leading-none">15</span>
+                    </div>
+                    <div class="bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center justify-center min-w-[60px]">
+                        <span class="text-[9px] text-slate-400 font-black uppercase leading-none mb-1 tracking-widest">Đúng</span>
+                        <span id="current-score" class="text-xl font-black text-emerald-600 leading-none">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-100 h-2 rounded-full mb-8 overflow-hidden p-0.5 shadow-inner text-[10px]">
+                <div id="timer-bar" class="timer-bar bg-emerald-500 h-full w-full rounded-full"></div>
+            </div>
+
+            <div class="bg-white rounded-[3rem] shadow-2xl border border-slate-100 p-8 md:p-14 mb-8 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-2.5 h-full bg-blue-600"></div>
+                <div class="mb-12">
+                    <div id="question-level" class="mb-4 inline-block"></div>
+                    <h2 id="question-text" class="text-xl md:text-3xl font-bold text-slate-800 leading-relaxed min-h-[3em]"></h2>
+                </div>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            </div>
+
+            <div id="hint-box" class="hidden bg-slate-900 text-white rounded-[2rem] p-8 flex gap-6 animate-in slide-in-from-bottom-6 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -mr-16 -mt-16 blur-2xl"></div>
+                <div class="bg-blue-600/30 w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 text-2xl border border-white/10 shadow-inner">💡</div>
+                <div>
+                    <p class="font-black text-[10px] uppercase tracking-[0.4em] mb-2 text-blue-400 italic">Ghi chú & Hướng dẫn</p>
+                    <p id="hint-text" class="text-lg font-medium leading-relaxed text-slate-200"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Màn hình kết quả -->
+        <div id="result-screen" class="hidden flex flex-col items-center justify-center min-h-[85vh]">
+            <div class="bg-white rounded-[3rem] shadow-2xl p-12 text-center border border-slate-100 max-w-md w-full relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-500 to-blue-500"></div>
+                <div class="mb-8" id="result-icon-container">
+                    <i data-lucide="award" id="result-icon" class="w-24 h-24 mx-auto text-yellow-400"></i>
+                </div>
+                <h2 class="text-2xl font-black text-slate-800 mb-2">Kết quả bài làm</h2>
+                <p id="result-user-name" class="text-blue-600 font-black uppercase tracking-widest text-[10px] mb-4"></p>
+                <div id="result-violation-text" class="text-red-500 font-bold text-[10px] uppercase mb-8"></div>
+                
+                <div class="text-7xl font-black text-slate-900 mb-6 tracking-tighter" id="final-score-text">10.0</div>
+                
+                <div id="sheet-status" class="mb-8 text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center justify-center gap-2">
+                    <span id="sync-icon">🔄</span> <span id="sync-text">Gửi dữ liệu bài thi...</span>
+                </div>
+
+                <div id="history-dots" class="flex justify-center gap-2 mb-10"></div>
+                
+                <button onclick="game.resetToStartScreen()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-5 rounded-[1.5rem] transition-all flex items-center justify-center gap-3 shadow-xl active:scale-95">
+                    <i data-lucide="home" class="w-5 h-5"></i> Quay lại Màn hình chính
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GOOGLE_SHEET_APP_URL = "https://script.google.com/macros/s/AKfycbzzmwEi432wPmFq9J_uX7FRlLlxj-H7YZxdi6FmyQgIF9PqtN295Na0eajkDo9JTgcN-w/exec"; 
+
+        // 7 Mã đề: Đã đảo vị trí đáp án để A không lặp quá 50%
+        const examSets = [
+            {
+                id: "Mã đề Gốc (01)",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của hàm số lũy thừa $y = x^{n}$ ($n \\in \\mathbb{N}, n > 1$) là:", options: ["$x^{n-1}$", "$n x^{n+1}$", "$\\frac{x^{n-1}}{n}$", "$n x^{n-1}$"], correct: 3, hint: "Công thức cơ bản $(x^n)' = n x^{n-1}$." },
+                    { l: "rec", q: "Đạo hàm của hàm số $y = \\cos x$ là:", options: ["$-\\sin x$", "$\\sin x$", "$\\cos x$", "$-\\cos x$"], correct: 0, hint: "$(\\cos x)' = -\\sin x$." },
+                    { l: "rec", q: "Đạo hàm của hàm số $y = e^{x}$ là:", options: ["$x e^{x-1}$", "$e^{x}$", "$e^{x} \\ln e$", "$\\frac{e^{x}}{x}$"], correct: 1, hint: "Đạo hàm hàm $e^x$ là chính nó." },
+                    { l: "rec", q: "Đạo hàm của hằng số $y = \\sqrt{5}$ là:", options: ["$\\frac{1}{2\\sqrt{5}}$", "$\\sqrt{5}$", "$0$", "$1$"], correct: 2, hint: "Hằng số có đạo hàm bằng 0." },
+                    { l: "rec", q: "Đạo hàm của hàm số $y = 10x$ là:", options: ["$10$", "$x$", "$10x^{2}$", "$0$"], correct: 0, hint: "$(kx)' = k$." },
+                    { l: "rec", q: "Đạo hàm của hàm số $y = \\tan x$ là:", options: ["$1 - \\tan^{2} x$", "$\\cot x$", "$1 + \\tan^{2} x$", "$-\\frac{1}{\\cos^{2} x}$"], correct: 2, hint: "$(\\tan x)' = 1 + \\tan^2 x$." },
+                    { l: "und", q: "Hàm số $y = x^{3} - x^{2} - x + 1$ có đạo hàm là:", options: ["$3x^{2} - 2x$", "$3x^{2} - 2x - 1$", "$x^{2} - 2x - 1$", "$3x^{2} - 2x + 1$"], correct: 1, hint: "Lấy đạo hàm từng số hạng đa thức." },
+                    { l: "und", q: "Đạo hàm của hàm số $y = \\cos 3x$ là:", options: ["$\\sin 3x$", "$3\\sin 3x$", "$-\\sin 3x$", "$-3\\sin 3x$"], correct: 3, hint: "Hợp $(\\cos u)' = -u' \\sin u$." },
+                    { l: "app", q: "Cho hàm số $y = 2x^{3} + 1$. Tính giá trị của $y'(-1)$.", options: ["$-6$", "$6$", "$3$", "$-2$"], correct: 1, hint: "$y' = 6x^2$. Tại $x=-1$, $y' = 6(-1)^2 = 6$." },
+                    { l: "app", q: "Cho hàm số $y = \\sqrt{x-1}$. Tính giá trị của $y'(5)$.", options: ["$2$", "$\\frac{1}{2}$", "$\\frac{1}{4}$", "$-2$"], correct: 2, hint: "$y' = \\frac{1}{2\\sqrt{x-1}}$. Thay $x=5$ vào." }
+                ]
+            },
+            {
+                id: "Mã đề 02",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của hàm số $y = x^{2}$ là:", options: ["$x$", "$2$", "$x^{2}$", "$2x$"], correct: 3, hint: "$(x^2)' = 2x$." },
+                    { l: "rec", q: "Đạo hàm của hàm số $y = \\sin x$ là:", options: ["$\\cos x$", "$-\\cos x$", "$\\sin x$", "$0$"], correct: 0, hint: "Sin ra Cos." },
+                    { l: "rec", q: "Đạo hàm của $y = a^{x}$ ($0 < a \\ne 1$) là:", options: ["$x a^{x-1}$", "$a^{x}$", "$a^{x} \\ln a$", "$\\frac{a^{x}}{\\ln a}$"], correct: 2, hint: "$(a^x)' = a^x \\ln a$." },
+                    { l: "rec", q: "Đạo hàm của $y = \\ln x$ ($x > 0$) là:", options: ["$e^{x}$", "$\\frac{1}{x}$", "$\\frac{1}{x \\ln 10}$", "$1$"], correct: 1, hint: "Đạo hàm $\\ln x$ là $1/x$." },
+                    { l: "rec", q: "Đạo hàm của hằng số $y = \\pi^{2}$ là:", options: ["$0$", "$2\\pi$", "$1$", "$\\pi$"], correct: 0, hint: "Hằng số đạo hàm bằng 0." },
+                    { l: "rec", q: "Đạo hàm của hàm số $y = \\cot x$ là:", options: ["$\\frac{1}{\\cos^{2} x}$", "$1 + \\cot^{2} x$", "$-\\tan x$", "$-\\frac{1}{\\sin^{2} x}$"], correct: 3, hint: "Lưu ý dấu âm cho Cot." },
+                    { l: "und", q: "Đạo hàm của hàm số $y = \\frac{1}{x}$ ($x \\ne 0$) là:", options: ["$-\\frac{1}{x^{2}}$", "$\\frac{1}{x^{2}}$", "$\\ln x$", "$0$"], correct: 0, hint: "Nghịch đảo $(1/x)' = -1/x^2$." },
+                    { l: "und", q: "Hàm số $y = e^{2x+1}$ có đạo hàm là:", options: ["$e^{2x+1}$", "$2e^{2x+1}$", "$2xe^{2x+1}$", "$(2x+1)e^{2x}$"], correct: 1, hint: "Hợp $(e^u)' = u' e^u$." },
+                    { l: "app", q: "Cho hàm số $y = x^{3} - 4x$. Tính giá trị của $y'(2)$.", options: ["$12$", "$4$", "$0$", "$8$"], correct: 3, hint: "$y' = 3x^2 - 4$. Thay $x=2$." },
+                    { l: "app", q: "Đạo hàm của hàm số $y = (x^{2}+1)^{3}$ là:", options: ["$3(x^{2}+1)^{2}$", "$6x^{2}(x^{2}+1)^{2}$", "$6x(x^{2}+1)^{2}$", "$2x(x^{2}+1)^{2}$"], correct: 2, hint: "Hợp $u^n$ nhân thêm $u'$." }
+                ]
+            },
+            {
+                id: "Mã đề 03",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của hàm số $y = x^{5}$ là:", options: ["$x^{4}$", "$5x^{4}$", "$5x^{6}$", "$x^{5}$"], correct: 1, hint: "Hạ bậc lũy thừa." },
+                    { l: "rec", q: "Tính đạo hàm $(\\ln x)'$ với $x > 0$ là:", options: ["$1/x$", "$e^x$", "$1/x^2$", "$1$"], correct: 0, hint: "Cơ bản." },
+                    { l: "rec", q: "Đạo hàm của $y = 3^x$ là:", options: ["$x \\cdot 3^{x-1}$", "$3^x$", "$1$", "$3^x \\ln 3$"], correct: 3, hint: "Hàm mũ $a^x$." },
+                    { l: "rec", q: "Giá trị của đạo hàm hằng số $\\left(\\sqrt{2}\\right)'$ là:", options: ["$\\frac{1}{2\\sqrt{2}}$", "$0$", "$\\sqrt{2}$", "$1$"], correct: 1, hint: "Căn 2 là hằng số." },
+                    { l: "rec", q: "Đạo hàm của $y = \\sqrt{x}$ ($x>0$) là:", options: ["$1/(2\\sqrt{x})$", "$1/\\sqrt{x}$", "$\\sqrt{x}/2$", "$2$"], correct: 0, hint: "Công thức căn bản." },
+                    { l: "rec", q: "Đạo hàm của $y = 7x$ là:", options: ["$7x$", "$x$", "$7$", "$0$"], correct: 2, hint: "$(kx)' = k$." },
+                    { l: "und", q: "Đạo hàm của $y = \\sin(2x)$ là:", options: ["$\\cos(2x)$", "$2\\cos(2x)$", "$-2\\cos(2x)$", "$2\\sin(2x)$"], correct: 1, hint: "Hợp Sin." },
+                    { l: "und", q: "Tính đạo hàm của $y = \\frac{1}{x+3}$:", options: ["$1/(x+3)^2$", "$-1/(x+3)^2$", "$\\ln(x+3)$", "$0$"], correct: 1, hint: "Hợp nghịch đảo." },
+                    { l: "app", q: "Cho $y = e^{x^2+1}$. Tính giá trị $y'(0)$.", options: ["$2$", "$e$", "$1$", "$0$"], correct: 3, hint: "$y' = 2x e^{x^2+1}$." },
+                    { l: "app", q: "Cho $y = \\ln(x^2+1)$. Tính giá trị $y'(1)$.", options: ["$1$", "$1/2$", "$2$", "$0$"], correct: 0, hint: "$y' = 2x/(x^2+1)$." }
+                ]
+            },
+            {
+                id: "Mã đề 04",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của $y = x^{4}$ là:", options: ["$4x^{4}$", "$x^{3}$", "$4x^{3}$", "$4x$"], correct: 2, hint: "Hạ số mũ." },
+                    { l: "rec", q: "Đạo hàm hằng số $y = 10$ bằng:", options: ["$0$", "$10$", "$1$", "$x$"], correct: 0, hint: "Hằng số." },
+                    { l: "rec", q: "Tính $(e^{2x})'$ là:", options: ["$e^{2x}$", "$2e^{2x}$", "$2xe^{2x}$", "$2$"], correct: 1, hint: "Hợp mũ $e$." },
+                    { l: "rec", q: "Đạo hàm của $y = \\tan x$ là:", options: ["$-1/\\sin^2 x$", "$\\cos x$", "$1$", "$1/\\cos^2 x$"], correct: 3, hint: "Lượng giác cơ bản." },
+                    { l: "rec", q: "Đạo hàm của $y = \\log_2 x$ là:", options: ["$1/x$", "$x \\ln 2$", "$1/(x \\ln 2)$", "$\\ln 2$"], correct: 2, hint: "Logarit cơ số 2." },
+                    { l: "rec", q: "Đạo hàm của $y = x$ là:", options: ["$1$", "$0$", "$x^2$", "$x$"], correct: 0, hint: "Bậc 1." },
+                    { l: "und", q: "Tính đạo hàm $y = (x^2+1)^2$:", options: ["$2(x^2+1)$", "$4x(x^2+1)$", "$4x^3$", "$x^4$"], correct: 1, hint: "Hợp lũy thừa." },
+                    { l: "und", q: "Đạo hàm của $y = \\cos(x^2)$ là:", options: ["$2x \\sin(x^2)$", "$\\sin(x^2)$", "$0$", "$-2x \\sin(x^2)$"], correct: 3, hint: "Hợp Cos." },
+                    { l: "app", q: "Cho hàm số $y = 3x^2 - x$. Tính giá trị $y'(2)$.", options: ["$11$", "$12$", "$6$", "$5$"], correct: 0, hint: "$6x-1$." },
+                    { l: "app", q: "Cho hàm số $y = \\frac{x-1}{x}$. Tính $y'(1)$.", options: ["$0$", "$-1$", "$1$", "$-1/2$"], correct: 2, hint: "$y = 1 - 1/x \\to y' = 1/x^2$." }
+                ]
+            },
+            {
+                id: "Mã đề 05",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của $y = x^{3}$ là:", options: ["$x^{2}$", "$3x$", "$3x^{2}$", "$1$"], correct: 2, hint: "Lũy thừa." },
+                    { l: "rec", q: "Đạo hàm của $y = \\sin x$ là:", options: ["$-\\cos x$", "$\\cos x$", "$\\sin x$", "$0$"], correct: 1, hint: "Cơ bản." },
+                    { l: "rec", q: "Đạo hàm của $y = 10^x$ là:", options: ["$x 10^{x-1}$", "$10^x$", "$10^x \\ln 10$", "$10$"], correct: 2, hint: "Hàm mũ." },
+                    { l: "rec", q: "Tính $(1/x)'$ ($x \\neq 0$) là:", options: ["$-1/x^2$", "$1/x^2$", "$\\ln x$", "$0$"], correct: 0, hint: "Nghịch đảo." },
+                    { l: "rec", q: "Đạo hàm hằng số $\\pi$ là:", options: ["$\\pi$", "$0$", "$1$", "$-1$"], correct: 1, hint: "Số thực." },
+                    { l: "rec", q: "Đạo hàm của $y = \\cot x$ là:", options: ["$1/\\cos^2 x$", "$\\tan x$", "$0$", "$-1/\\sin^2 x$"], correct: 3, hint: "Cơ bản." },
+                    { l: "und", q: "Tính đạo hàm $y = \\sqrt{2x+1}$:", options: ["$2/\\sqrt{2x+1}$", "$1/\\sqrt{2x+1}$", "$1/(2\\sqrt{2x+1})$", "$1$"], correct: 1, hint: "$u'/(2\\sqrt{u})$." },
+                    { l: "und", q: "Đạo hàm của $y = e^{-x}$ là:", options: ["$-e^{-x}$", "$e^{-x}$", "$e^x$", "$-e^x$"], correct: 0, hint: "Hợp mũ âm." },
+                    { l: "app", q: "Cho $y = x \\ln x$. Tính giá trị $y'(e)$.", options: ["$1$", "$2$", "$e$", "$0$"], correct: 1, hint: "$\\ln x + 1$." },
+                    { l: "app", q: "Cho $y = \\cos(2x - \\pi/4)$. Tính $y'(\\pi/8)$.", options: ["$-2$", "$2$", "$1$", "$0$"], correct: 3, hint: "$-2\\sin(2x-\\pi/4) = 0$." }
+                ]
+            },
+            {
+                id: "Mã đề 06",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của $y = x^{6}$ là:", options: ["$6x^{5}$", "$6x^{6}$", "$x^{5}$", "$6x$"], correct: 0, hint: "Hạ bậc." },
+                    { l: "rec", q: "Đạo hàm của $y = \\ln(3x)$ là:", options: ["$3/x$", "$1/(3x)$", "$1/x$", "$3$"], correct: 2, hint: "$u'/u = 3/(3x)$." },
+                    { l: "rec", q: "Giá trị của đạo hàm hằng số $\\left(\\sqrt{2}\\right)'$ bằng:", options: ["$\\sqrt{2}$", "$1$", "$0$", "$-1$"], correct: 2, hint: "Không có biến x." },
+                    { l: "rec", q: "Đạo hàm của $y = e^x + 1$ là:", options: ["$e^x$", "$e^x+1$", "$1$", "$0$"], correct: 0, hint: "Hằng số mất đi." },
+                    { l: "rec", q: "Đạo hàm của $y = 5x$ là:", options: ["$5x$", "$5$", "$x$", "$0$"], correct: 1, hint: "Bậc 1." },
+                    { l: "rec", q: "Đạo hàm của $y = \\cos x$ tại $x=0$ là:", options: ["$1$", "$0$", "$-1$", "$1/2$"], correct: 1, hint: "$-\\sin(0) = 0$." },
+                    { l: "und", q: "Tính đạo hàm của $y = \\sin^2 x$:", options: ["$2\\sin x$", "$2\\cos x$", "$\\cos 2x$", "$\\sin 2x$"], correct: 3, hint: "$2\\sin x \\cos x$." },
+                    { l: "und", q: "Đạo hàm của $y = (2x+1)^3$ là:", options: ["$3(2x+1)^2$", "$6(2x+1)^2$", "$2(2x+1)^2$", "$6x^2$"], correct: 1, hint: "Hợp lũy thừa." },
+                    { l: "app", q: "Cho $y = \\frac{1}{x^2+1}$. Tính $y'(0)$.", options: ["$-1$", "$1$", "$0$", "$1/2$"], correct: 2, hint: "$-2x/(x^2+1)^2$." },
+                    { l: "app", q: "Cho $y = e^{3x+1}$. Tính giá trị $y'(-1/3)$.", options: ["$3$", "$1$", "$e$", "$0$"], correct: 0, hint: "$3e^{3x+1}$." }
+                ]
+            },
+            {
+                id: "Mã đề 07",
+                questions: [
+                    { l: "rec", q: "Đạo hàm của hàm số $y = x^{2}$ là:", options: ["$x$", "$2$", "$x^2$", "$2x$"], correct: 3, hint: "$2x$." },
+                    { l: "rec", q: "Đạo hàm của $y = \\ln(x+1)$ là:", options: ["$1/x$", "$1/(x+1)$", "$x+1$", "$1$"], correct: 1, hint: "Hợp Log." },
+                    { l: "rec", q: "Tính đạo hàm $(\\sqrt{x})'$ tại $x=4$ là:", options: ["$1/2$", "$1/4$", "$1/8$", "$1$"], correct: 1, hint: "$1/(2\\sqrt{4})$." },
+                    { l: "rec", q: "Đạo hàm của $y = \\sin x + x$ là:", options: ["$\\cos x + 1$", "$\\cos x$", "$1$", "$0$"], correct: 0, hint: "Tổng đạo hàm." },
+                    { l: "rec", q: "Đạo hàm hằng số $y = 100$ là:", options: ["$100$", "$1$", "$x$", "$0$"], correct: 2, hint: "Bằng không." },
+                    { l: "rec", q: "Đạo hàm của $y = 2^x$ là:", options: ["$x 2^{x-1}$", "$2^x$", "$2^x \\ln 2$", "$0$"], correct: 2, hint: "Mũ a." },
+                    { l: "und", q: "Tính đạo hàm của $y = \\cos(3x)$:", options: ["$3\\sin(3x)$", "$\\sin(3x)$", "$-3\\sin(3x)$", "$-3\\cos(3x)$"], correct: 2, hint: "Hợp Cos." },
+                    { l: "und", q: "Đạo hàm của hàm số $y = \\frac{x}{x+1}$ là:", options: ["$1/(x+1)^2$", "$-1/(x+1)^2$", "$1/(x+1)$", "$1$"], correct: 0, hint: "Đạo hàm thương." },
+                    { l: "app", q: "Cho $y = x^2 - 4x + 3$. Tính giá trị $y'(2)$.", options: ["$-1$", "$1$", "$4$", "$0$"], correct: 3, hint: "$2x-4$." },
+                    { l: "app", q: "Cho $y = \\sqrt{x^2+1}$. Tính giá trị $y'(0)$.", options: ["$1$", "$1/2$", "$0$", "$2$"], correct: 2, hint: "$x/\\sqrt{x^2+1}$." }
+                ]
+            }
+        ];
+
+        class QuizGame {
+            constructor() {
+                this.studentDatabase = JSON.parse(localStorage.getItem('derivative_student_db')) || {};
+                this.currentName = "";
+                this.currentSetIdx = -1;
+                this.currentQIdx = 0;
+                this.score = 0;
+                this.history = [];
+                this.selectedOption = null;
+                this.violationCount = 0;
+                this.isPaused = false;
+                this.timer = null;
+                this.timeLeft = 15;
+                this.totalTime = 15;
+                this.startTime = null;
+                this.entryTimeStr = "";
+                
+                this.initIcons();
+                this.setupMonitoring();
+                this.initNameInputListener();
+            }
+
+            initIcons() { if (window.lucide) lucide.createIcons(); }
+
+            initNameInputListener() {
+                const input = document.getElementById('student-name');
+                input.addEventListener('input', (e) => {
+                    const name = e.target.value.trim();
+                    const completed = this.studentDatabase[name] || [];
+                    const setsEl = document.getElementById('sets-progress');
+                    if (setsEl) setsEl.textContent = `${completed.length} / 7`;
+                    document.getElementById('name-error').classList.add('hidden');
+                });
+            }
+
+            setupMonitoring() {
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && this.currentSetIdx !== -1 && this.selectedOption === null) {
+                        this.handleViolation();
+                    }
+                });
+                window.addEventListener('blur', () => {
+                    if (this.currentSetIdx !== -1 && this.selectedOption === null) {
+                        this.handleViolation();
+                    }
+                });
+            }
+
+            handleViolation() {
+                if (this.isPaused) return;
+                this.isPaused = true;
+                this.violationCount++;
+                this.stopTimer();
+                const modal = document.getElementById('violation-modal');
+                const badge = document.getElementById('violation-count-badge');
+                if (modal) modal.classList.remove('hidden');
+                if (badge) {
+                    badge.textContent = `Vi phạm: ${this.violationCount}`;
+                    badge.classList.remove('hidden');
+                }
+                this.initIcons();
+            }
+
+            closeViolationModal() {
+                const modal = document.getElementById('violation-modal');
+                if (modal) modal.classList.add('hidden');
+                this.isPaused = false;
+                if (this.currentSetIdx !== -1 && this.selectedOption === null) this.resumeTimer();
+            }
+
+            handleStartButtonClick() {
+                const name = document.getElementById('student-name').value.trim();
+                if (!name) {
+                    document.getElementById('name-error').classList.remove('hidden');
+                    return;
+                }
+                this.currentName = name;
+                this.violationCount = 0;
+                this.startNextSet();
+            }
+
+            startNextSet() {
+                this.entryTimeStr = new Date().toLocaleString('vi-VN');
+                this.startTime = new Date();
+                let studentCompleted = this.studentDatabase[this.currentName] || [];
+                let available = examSets.map((_, i) => i).filter(i => !studentCompleted.includes(i));
+                
+                if (available.length === 0) {
+                    studentCompleted = [];
+                    this.studentDatabase[this.currentName] = [];
+                    available = examSets.map((_, i) => i);
+                }
+                
+                // Chọn ngẫu nhiên mã đề chưa làm
+                this.currentSetIdx = available[Math.floor(Math.random() * available.length)];
+                this.currentQIdx = 0; 
+                this.score = 0; 
+                this.history = []; 
+                this.selectedOption = null;
+                
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                document.getElementById('display-name').textContent = this.currentName;
+                const badge = document.getElementById('violation-count-badge');
+                if (badge) badge.classList.add('hidden');
+                this.renderQuestion();
+            }
+
+            renderQuestion() {
+                const currentSet = examSets[this.currentSetIdx];
+                const question = currentSet.questions[this.currentQIdx];
+                
+                const setIdEl = document.getElementById('display-set-id');
+                const qProgEl = document.getElementById('q-progress');
+                const scoreEl = document.getElementById('current-score');
+                const qLevelEl = document.getElementById('question-level');
+                const qTextEl = document.getElementById('question-text');
+                const optionsEl = document.getElementById('options-container');
+
+                if (setIdEl) setIdEl.textContent = currentSet.id;
+                if (qProgEl) qProgEl.textContent = `Câu ${this.currentQIdx + 1} / 10`;
+                if (scoreEl) scoreEl.textContent = this.score;
+
+                const levels = { 'rec': {t:'Nhận biết', c:'level-rec'}, 'und': {t:'Thông hiểu', c:'level-und'}, 'app': {t:'Vận dụng', c:'level-app'} };
+                if (qLevelEl) qLevelEl.innerHTML = `<span class="level-badge ${levels[question.l].c}">${levels[question.l].t}</span>`;
+                if (qTextEl) qTextEl.textContent = question.q;
+                
+                if (optionsEl) {
+                    optionsEl.innerHTML = '';
+                    question.options.forEach((opt, idx) => {
+                        const btn = document.createElement('button');
+                        btn.className = "option-btn relative flex items-center justify-between p-6 rounded-[2rem] border-2 border-slate-100 bg-slate-50 text-slate-800 hover:bg-slate-100 transition-all text-left text-lg md:text-xl font-bold group shadow-sm active:scale-95";
+                        btn.innerHTML = `<span class="flex-1">${opt}</span><span class="status-icon ml-4 flex-shrink-0"></span>`;
+                        btn.onclick = () => this.handleAnswer(idx);
+                        optionsEl.appendChild(btn);
+                    });
+                }
+
+                document.getElementById('hint-box').classList.add('hidden');
+                this.selectedOption = null;
+                renderMathInElement(document.getElementById('app'), { delimiters: [{left: "$", right: "$", display: false}], throwOnError: false });
+                this.initIcons();
+                this.startTimer();
+            }
+
+            startTimer() { this.stopTimer(); this.timeLeft = this.totalTime; this.resumeTimer(); }
+            stopTimer() { if (this.timer) clearInterval(this.timer); }
+            resumeTimer() {
+                const bar = document.getElementById('timer-bar');
+                const txt = document.getElementById('timer-text');
+                this.timer = setInterval(() => {
+                    this.timeLeft -= 0.1;
+                    if (bar) bar.style.width = `${(this.timeLeft / this.totalTime) * 100}%`;
+                    if (txt) txt.textContent = Math.ceil(this.timeLeft);
+                    if (this.timeLeft <= 0) { this.stopTimer(); this.handleAnswer(-1); }
+                }, 100);
+            }
+
+            handleAnswer(idx) {
+                if (this.selectedOption !== null || this.isPaused) return;
+                this.stopTimer();
+                this.selectedOption = idx;
+                const question = examSets[this.currentSetIdx].questions[this.currentQIdx];
+                const isCorrect = idx === question.correct;
+                
+                document.querySelectorAll('.option-btn').forEach((btn, bIdx) => {
+                    btn.disabled = true;
+                    const icon = btn.querySelector('.status-icon');
+                    if (bIdx === question.correct) {
+                        btn.className = "option-btn relative flex items-center justify-between p-6 rounded-[2rem] border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-lg md:text-xl font-bold shadow-lg animate-pulse";
+                        icon.innerHTML = '<i data-lucide="check-circle-2" class="text-emerald-600 w-7 h-7"></i>';
+                    } else if (bIdx === idx) {
+                        btn.className = "option-btn relative flex items-center justify-between p-6 rounded-[2rem] border-2 border-red-400 bg-red-50 text-red-900 text-lg md:text-xl font-bold shadow-lg";
+                        icon.innerHTML = '<i data-lucide="alert-circle" class="text-red-500 w-7 h-7"></i>';
+                    } else { 
+                        btn.className = "option-btn relative flex items-center justify-between p-6 rounded-[2rem] border-2 border-slate-50 bg-white text-slate-300 opacity-40 grayscale"; 
+                    }
+                });
+
+                if (isCorrect) this.score++;
+                this.history.push({ q: this.currentQIdx, correct: isCorrect });
+                
+                const hb = document.getElementById('hint-box');
+                document.getElementById('hint-text').textContent = (idx === -1 ? "Hết thời gian! " : "") + question.hint;
+                hb.classList.remove('hidden');
+                renderMathInElement(hb, { delimiters: [{left: "$", right: "$", display: false}], throwOnError: false });
+                this.initIcons();
+
+                setTimeout(() => { 
+                    if (this.currentQIdx < 9) { 
+                        this.currentQIdx++; 
+                        this.renderQuestion(); 
+                    } else { 
+                        this.showFinalResult(); 
+                    } 
+                }, 2500);
+            }
+
+            async showFinalResult() {
+                this.stopTimer();
+                const endTime = new Date();
+                const duration = Math.round((endTime - this.startTime) / 1000);
+                const scoreVal = (this.score / 10) * 10;
+                
+                if (!this.studentDatabase[this.currentName]) this.studentDatabase[this.currentName] = [];
+                this.studentDatabase[this.currentName].push(this.currentSetIdx);
+                localStorage.setItem('derivative_student_db', JSON.stringify(this.studentDatabase));
+                
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score-text').textContent = scoreVal.toFixed(1);
+                document.getElementById('result-user-name').textContent = this.currentName;
+                document.getElementById('result-violation-text').textContent = `Số lần thoát màn hình: ${this.violationCount}`;
+                
+                const data = { 
+                    studentName: this.currentName, 
+                    entryTime: this.entryTimeStr, 
+                    finishTime: endTime.toLocaleString('vi-VN'), 
+                    duration: duration + " giây", 
+                    score: scoreVal.toFixed(1), 
+                    setId: examSets[this.currentSetIdx].id, 
+                    violations: this.violationCount 
+                };
+                
+                const success = await this.sendDataToSheet(data);
+                document.getElementById('sync-text').textContent = success ? "Gửi kết quả thành công!" : "Lỗi kết nối máy chủ!";
+                document.getElementById('sync-icon').textContent = success ? "✅" : "⚠️";
+                
+                const dots = document.getElementById('history-dots'); 
+                dots.innerHTML = '';
+                this.history.forEach(h => { 
+                    const d = document.createElement('div'); 
+                    d.className = `w-4 h-4 rounded-full ${h.correct ? 'bg-emerald-500' : 'bg-red-400'} shadow-lg`; 
+                    dots.appendChild(d); 
+                });
+                
+                const rIcon = document.getElementById('result-icon');
+                if (scoreVal >= 8) rIcon.setAttribute('class', "w-24 h-24 mx-auto text-yellow-400 animate-bounce");
+                else rIcon.setAttribute('class', "w-24 h-24 mx-auto text-blue-400 animate-pulse");
+                
+                this.initIcons();
+            }
+
+            async sendDataToSheet(payload) {
+                if (!GOOGLE_SHEET_APP_URL) return false;
+                try { 
+                    await fetch(GOOGLE_SHEET_APP_URL, { 
+                        method: 'POST', 
+                        mode: 'no-cors', 
+                        headers: { 'Content-Type': 'application/json' }, 
+                        body: JSON.stringify(payload) 
+                    }); 
+                    return true; 
+                } catch (e) { return false; }
+            }
+
+            resetToStartScreen() {
+                this.currentSetIdx = -1;
+                document.getElementById('result-screen').classList.add('hidden');
+                document.getElementById('start-screen').classList.remove('hidden');
+                document.getElementById('student-name').value = "";
+            }
+        }
+        window.onload = () => { window.game = new QuizGame(); };
+    </script>
+</body>
+</html>
